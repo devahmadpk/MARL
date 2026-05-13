@@ -1,0 +1,63 @@
+{
+  "description": "MARL training data for GNN-based drone swarm coordination",
+  "model": "QMIX-GNN (AttentionEdgeConv, 2-layer GraphSAGE)",
+  "algorithm": "QMIX with supervised anomaly detection loss",
+  "environment": "Custom 2D drone swarm (600x600)",
+  "n_episodes": 20,
+  "steps_per_ep": 200,
+  "total_steps": 4000,
+  "agent_roles": [
+    "mothership",
+    "child",
+    "rogue"
+  ],
+  "node_features": [
+    "pos_x (normalized)",
+    "pos_y (normalized)",
+    "vel_x (normalized)",
+    "vel_y (normalized)",
+    "is_mothership",
+    "is_child",
+    "is_rogue",
+    "comm_dropout"
+  ],
+  "edge_features": [
+    "rel_pos_x",
+    "rel_pos_y",
+    "rel_vel_x",
+    "rel_vel_y",
+    "distance (normalized)",
+    "is_mothership_edge"
+  ],
+  "reward_components": [
+    "cohesion (weight=2.0)",
+    "separation (weight=1.5)",
+    "alignment (weight=1.0)",
+    "rogue_detection (weight=3.0)",
+    "connectivity (weight=1.0)",
+    "boundary_penalty (weight=-2.0)"
+  ],
+  "gnn_predictions": {
+    "node_level": "velocity adjustment [ax, ay]",
+    "edge_level": "communication priority score [0,1]",
+    "graph_level": "swarm health score [0,1]",
+    "anomaly": "per-node adversarial detection score [0,1]"
+  },
+  "training_config": {
+    "episodes": 3000,
+    "gamma": 0.99,
+    "lr": 0.0003,
+    "batch_size": 32,
+    "replay_buffer": 10000,
+    "target_update": 20,
+    "epsilon_start": 1.0,
+    "epsilon_end": 0.05,
+    "epsilon_decay": 0.995
+  },
+  "files": {
+    "episode_steps.csv": "Per-drone per-step data \u2014 positions, velocities, rewards, anomaly scores",
+    "episode_summaries.json": "Per-episode aggregated metrics",
+    "graph_snapshots.json": "Graph structure snapshots every 50 steps",
+    "metadata.json": "Dataset description and model configuration"
+  }
+}
