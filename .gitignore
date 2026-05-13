@@ -1,0 +1,6 @@
+checkpoints/
+gnn_env/
+runs/
+PROJECT_FILE_GUIDE.txt
+training_history.json
+eval_results.json
