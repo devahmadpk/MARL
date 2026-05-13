@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Training monitor: reads training_history.json and renders live learning curves. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MARL TRAINING MONITOR</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <span class="logo">◈ TMI</span>
+    <span class="tagline">TRAINING MONITOR INTERFACE // QMIX-MARL</span>
+  </div>
+  <div class="header-right">
+    <span class="badge" id="train-status">● MONITORING</span>
+    <span class="step-counter">EP <span id="current-ep">--</span> / 3000</span>
+  </div>
+</header>
+
+<main style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px;flex:1;overflow:hidden;min-height:0">
+
+  <!-- Reward Chart -->
+  <section class="panel">
+    <div class="panel-title">EPISODE REWARD
+      <span id="reward-latest" style="color:var(--green)">--</span>
+    </div>
+    <canvas id="reward-chart"></canvas>
+  </section>
+
+  <!-- Loss Chart -->
+  <section class="panel">
+    <div class="panel-title">QMIX TRAINING LOSS
+      <span id="loss-latest" style="color:var(--amber)">--</span>
+    </div>
+    <canvas id="loss-chart"></canvas>
+  </section>
+
+  <!-- Cohesion Chart -->
+  <section class="panel">
+    <div class="panel-title">SWARM COHESION (lower = better)
+      <span id="cohesion-latest" style="color:var(--blue)">--</span>
+    </div>
+    <canvas id="cohesion-chart"></canvas>
+  </section>
+
+  <!-- Detection Chart -->
+  <section class="panel">
+    <div class="panel-title">ROGUE DETECTION RATE
+      <span id="detection-latest" style="color:var(--danger)">--</span>
+    </div>
+    <canvas id="detection-chart"></canvas>
+  </section>
+
+</main>
+
+<!-- Stats Footer -->
+<footer style="height:auto;padding:8px 16px">
+  <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px">
+    <div class="stat-box">
+      <div class="stat-label">EPISODE</div>
+      <div class="stat-val" id="s-ep">--</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">BEST REWARD</div>
+      <div class="stat-val" id="s-best">--</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">AVG REWARD</div>
+      <div class="stat-val" id="s-avg">--</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">EPSILON</div>
+      <div class="stat-val" id="s-eps">--</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">AVG COHESION</div>
+      <div class="stat-val" id="s-coh">--</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">DETECTION</div>
+      <div class="stat-val" id="s-det">--</div>
+    </div>
+  </div>
+  <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+    <a href="/" style="color:var(--green);font-family:var(--font);font-size:11px;text-decoration:none">← TACTICAL MAP</a>
+    <span style="color:var(--muted);font-size:10px">| Auto-refreshes every 5s from training_history.json</span>
+    <span style="color:var(--muted);font-size:10px" id="last-update"></span>
+    <a href="/evaluation" style="color:var(--green);font-family:var(--font);font-size:11px;text-decoration:none">EVALUATION RESULTS →</a>
+  </div>
+</footer>
+
+<style>
+.stat-box {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px;
+  text-align: center;
+}
+.stat-label {
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+.stat-val {
+  color: var(--green);
+  font-size: 15px;
+  font-weight: bold;
+}
+</style>
+
+<script>
+const CHART_COLOR = {
+  reward:    '#00ff9d',
+  loss:      '#ffb400',
+  cohesion:  '#00aaff',
+  detection: '#ff3b3b',
+}
+
+const WINDOW = 100  // show last N episodes on charts
+
+function makeChart(id, color, label, fill=false) {
+  const ctx = document.getElementById(id).getContext('2d')
+  return new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: [],
+      datasets: [{
+        label,
+        data: [],
+        borderColor: color,
+        backgroundColor: fill ? color + '18' : 'transparent',
+        borderWidth: 1.5,
+        pointRadius: 0,
+        tension: 0.3,
+        fill,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      animation: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          ticks: { color: '#4a6a7a', font: { family: 'Courier New', size: 10 }, maxTicksLimit: 8 },
+          grid:  { color: '#1e3a4a' },
+        },
+        y: {
+          ticks: { color: '#4a6a7a', font: { family: 'Courier New', size: 10 }, maxTicksLimit: 6 },
+          grid:  { color: '#1e3a4a' },
+        }
+      }
+    }
+  })
+}
+
+const charts = {
+  reward:    makeChart('reward-chart',    CHART_COLOR.reward,    'Reward',    true),
+  loss:      makeChart('loss-chart',      CHART_COLOR.loss,      'Loss'),
+  cohesion:  makeChart('cohesion-chart',  CHART_COLOR.cohesion,  'Cohesion'),
+  detection: makeChart('detection-chart', CHART_COLOR.detection, 'Detection', true),
+}
+
+// Simple moving-average smoothing so noisy episodic curves remain readable.
+function smooth(arr, w=10) {
+  return arr.map((_, i) => {
+    const slice = arr.slice(Math.max(0, i - w), i + 1)
+    return slice.reduce((a, b) => a + b, 0) / slice.length
+  })
+}
+
+function updateChart(chart, labels, data) {
+  const n     = data.length
+  const start = Math.max(0, n - WINDOW)
+  chart.data.labels          = labels.slice(start)
+  chart.data.datasets[0].data = data.slice(start)
+  chart.update('none')
+}
+
+async function fetchHistory() {
+  try {
+    const r = await fetch('/training_history')
+    if (!r.ok) return
+    const h = await r.json()
+
+    const n      = h.episode_rewards.length
+    if (n === 0) return
+
+    const labels    = Array.from({length: n}, (_, i) => i)
+    const rewards   = smooth(h.episode_rewards, 20)
+    const losses    = smooth(h.losses, 10)
+    const cohesion  = smooth(h.cohesion, 20)
+    const detection = smooth(h.detection_rate, 20)
+
+    updateChart(charts.reward,    labels, rewards)
+    updateChart(charts.loss,      labels, losses)
+    updateChart(charts.cohesion,  labels, cohesion)
+    updateChart(charts.detection, labels, detection)
+
+    // Header
+    document.getElementById('current-ep').textContent  = n
+    document.getElementById('reward-latest').textContent   = rewards[n-1]?.toFixed(2)   || '--'
+    document.getElementById('loss-latest').textContent     = losses[n-1]?.toFixed(4)    || '--'
+    document.getElementById('cohesion-latest').textContent = cohesion[n-1]?.toFixed(1)  || '--'
+    document.getElementById('detection-latest').textContent= (detection[n-1]*100)?.toFixed(1)+'%' || '--'
+
+    // Stats
+    const bestR = Math.max(...h.episode_rewards)
+    const avgR  = rewards.slice(-100).reduce((a,b)=>a+b,0)/Math.min(100,n)
+    const lastEps = h.epsilon[n-1] || 0
+    const lastCoh = cohesion[n-1]  || 0
+    const lastDet = detection[n-1] || 0
+
+    document.getElementById('s-ep').textContent   = n
+    document.getElementById('s-best').textContent = bestR.toFixed(2)
+    document.getElementById('s-avg').textContent  = avgR.toFixed(2)
+    document.getElementById('s-eps').textContent  = lastEps.toFixed(3)
+    document.getElementById('s-coh').textContent  = lastCoh.toFixed(1)+'px'
+    document.getElementById('s-det').textContent  = (lastDet*100).toFixed(1)+'%'
+
+    document.getElementById('last-update').textContent =
+      '| Updated: ' + new Date().toLocaleTimeString()
+
+  } catch(e) {
+    console.log('Waiting for training data...', e)
+  }
+}
+
+fetchHistory()
+setInterval(fetchHistory, 5000)
+</script>
+</body>
+</html>

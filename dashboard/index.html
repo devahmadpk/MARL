@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Main tactical dashboard: live map, metrics, command controls, and mission log. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SWARM COMMAND INTERFACE</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <span class="logo">◈ SCI</span>
+    <span class="tagline">SWARM COMMAND INTERFACE // GNN-MARL v1.0</span>
+  </div>
+  <div class="header-right">
+    <a href="/training" style="color:var(--muted);font-family:var(--font);font-size:10px;text-decoration:none;margin-right:16px">TRAINING MONITOR →</a>
+    <a href="/evaluation"  style="color:var(--muted);font-family:var(--font);font-size:10px;text-decoration:none;margin-right:16px">EVALUATION →</a>
+    <a href="/compare" style="color:var(--muted);font-family:var(--font);font-size:10px;text-decoration:none;margin-right:16px">COMPARE →</a>
+    <span class="badge" id="status-badge">● ONLINE</span>
+    <span class="step-counter">STEP <span id="step-num">0</span></span>
+  </div>
+</header>
+
+<main>
+
+  <!-- LEFT: Drone Roster -->
+  <section class="panel" id="roster-panel">
+    <div class="panel-title">DRONE ROSTER</div>
+    <div id="drone-list"></div>
+    <div class="roster-actions">
+      <button onclick="cmd('add_drone',{role:'child'})">+ ADD CHILD</button>
+      <button class="danger" onclick="cmd('add_rogue',{})">⚠ ADD ROGUE</button>
+    </div>
+  </section>
+
+  <!-- CENTER: Tactical Map -->
+  <section class="panel" id="map-panel">
+    <div class="panel-title">TACTICAL MAP
+      <span class="mode-badge" id="mode-badge">FLOCKING</span>
+    </div>
+    <canvas id="map-canvas" width="560" height="560"></canvas>
+    <div class="map-controls">
+      <button onclick="setMode('flocking')">FLOCK</button>
+      <button onclick="setMode('pursuit')">PURSUIT</button>
+      <button onclick="setMode('search')">SEARCH</button>
+    </div>
+  </section>
+
+  <!-- RIGHT: Metrics, model outputs, and command controls -->
+  <section class="panel" id="metrics-panel">
+    <div class="panel-title">SWARM METRICS</div>
+
+    <div class="metric-block">
+      <div class="metric-label">SWARM HEALTH</div>
+      <div class="meter-wrap"><div class="meter-bar" id="health-bar"></div></div>
+      <div class="metric-val" id="health-val">--</div>
+    </div>
+    <div class="metric-block">
+      <div class="metric-label">GRAPH DENSITY</div>
+      <div class="meter-wrap"><div class="meter-bar amber" id="density-bar"></div></div>
+      <div class="metric-val" id="density-val">--</div>
+    </div>
+    <div class="metric-block">
+      <div class="metric-label">AVG ANOMALY SCORE</div>
+      <div class="meter-wrap"><div class="meter-bar danger" id="anomaly-bar"></div></div>
+      <div class="metric-val" id="anomaly-val">--</div>
+    </div>
+    <div class="metric-row">
+      <span>NODES <b id="node-count">--</b></span>
+      <span>EDGES <b id="edge-count">--</b></span>
+    </div>
+
+    <div class="panel-title" style="margin-top:16px">GNN PREDICTIONS</div>
+    <div class="pred-list" id="pred-list"></div>
+
+    <div class="panel-title" style="margin-top:16px">COMM CONTROL</div>
+    <div class="comm-row">
+      <input id="msg-input" type="text" placeholder="Message to swarm...">
+      <button onclick="sendMsg()">TX</button>
+    </div>
+    <div class="comm-row">
+      <input id="dropout-id" type="number" placeholder="Drone ID" min="0">
+      <button onclick="toggleDropout()">DROPOUT</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- MISSION LOG -->
+<footer>
+  <div class="panel-title">MISSION LOG</div>
+  <div id="mission-log"></div>
+</footer>
+
+<script src="simulation.js"></script>
+</body>
+</html>

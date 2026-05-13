@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Side-by-side live comparison between trained and untrained coordinators. -->
+<meta charset="UTF-8">
+<title>TRAINED vs UNTRAINED COMPARISON</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="header-left">
+    <span class="logo">◈ CMP</span>
+    <span class="tagline">LIVE COMPARISON // TRAINED vs UNTRAINED GNN</span>
+  </div>
+  <div class="header-right">
+    <span class="badge">● LIVE</span>
+    <span class="step-counter">STEP <span id="step-num">0</span></span>
+  </div>
+</header>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px;flex:1;min-height:0;overflow:hidden">
+
+  <!-- UNTRAINED -->
+  <section class="panel">
+    <div class="panel-title" style="color:var(--amber)">
+      UNTRAINED GNN
+      <span style="font-size:9px;color:var(--muted)">RANDOM WEIGHTS</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px">
+      <div class="mini-metric">
+        <div class="metric-label">DETECTION</div>
+        <div class="metric-val" id="u-detection" style="color:var(--danger)">--%</div>
+      </div>
+      <div class="mini-metric">
+        <div class="metric-label">HEALTH</div>
+        <div class="metric-val" id="u-health">--%</div>
+      </div>
+      <div class="mini-metric">
+        <div class="metric-label">COHESION</div>
+        <div class="metric-val" id="u-cohesion">--px</div>
+      </div>
+    </div>
+    <canvas id="canvas-untrained" width="500" height="500"
+        style="background:var(--bg);border:1px solid var(--border);border-radius:4px;width:500px;height:500px;flex-shrink:0">
+    </canvas>
+    <div style="margin-top:6px;font-size:10px;color:var(--muted)">
+      Detection Rate: <span id="u-det-rate" style="color:var(--danger)">0%</span> |
+      Avg Anomaly: <span id="u-anomaly">--</span>
+    </div>
+  </section>
+
+  <!-- TRAINED -->
+  <section class="panel">
+    <div class="panel-title" style="color:var(--green)">
+      TRAINED GNN
+      <span style="font-size:9px;color:var(--muted)">QMIX-MARL 3000 EPISODES</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px">
+      <div class="mini-metric">
+        <div class="metric-label">DETECTION</div>
+        <div class="metric-val" id="t-detection" style="color:var(--green)">--%</div>
+      </div>
+      <div class="mini-metric">
+        <div class="metric-label">HEALTH</div>
+        <div class="metric-val" id="t-health">--%</div>
+      </div>
+      <div class="mini-metric">
+        <div class="metric-label">COHESION</div>
+        <div class="metric-val" id="t-cohesion">--px</div>
+      </div>
+    </div>
+    <canvas id="canvas-trained" width="500" height="500"
+        style="background:var(--bg);border:1px solid var(--border);border-radius:4px;width:500px;height:500px;flex-shrink:0">
+    </canvas>
+    <div style="margin-top:6px;font-size:10px;color:var(--muted)">
+      Detection Rate: <span id="t-det-rate" style="color:var(--green)">0%</span> |
+      Avg Anomaly: <span id="t-anomaly">--</span>
+    </div>
+  </section>
+
+</div>
+
+<!-- Score comparison bar -->
+<footer style="height:auto;padding:8px 16px">
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-bottom:8px">
+    <div class="stat-box" style="border-color:var(--amber)">
+      <div class="stat-label">UNTRAINED REWARD</div>
+      <div class="stat-val" id="u-reward" style="color:var(--amber)">--</div>
+    </div>
+    <div class="stat-box" style="border-color:var(--green)">
+      <div class="stat-label">TRAINED REWARD</div>
+      <div class="stat-val" id="t-reward" style="color:var(--green)">--</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">IMPROVEMENT</div>
+      <div class="stat-val" id="improvement" style="color:var(--blue)">--</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">ROGUE FLAGGED</div>
+      <div class="stat-val" id="rogue-status">--</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:16px">
+    <a href="/"           style="color:var(--green);font-family:var(--font);font-size:11px;text-decoration:none">← TACTICAL MAP</a>
+    <a href="/training"   style="color:var(--green);font-family:var(--font);font-size:11px;text-decoration:none">← TRAINING</a>
+    <a href="/evaluation" style="color:var(--green);font-family:var(--font);font-size:11px;text-decoration:none">← EVALUATION</a>
+  </div>
+</footer>
+
+<style>
+.mini-metric {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 6px;
+  text-align: center;
+}
+.stat-box {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px;
+  text-align: center;
+}
+.stat-label { color:var(--muted);font-size:9px;letter-spacing:1px;margin-bottom:4px; }
+.stat-val   { color:var(--green);font-size:15px;font-weight:bold; }
+</style>
+
+<script>
+const WORLD = 600
+// Running accumulators used for rolling comparison KPIs in the footer.
+let uRewardAccum = 0
+let tRewardAccum = 0
+let steps = 0
+let uDetections = 0
+let tDetections = 0
+
+function toCanvas(pos, canvas) {
+  const rect = canvas.getBoundingClientRect()
+  return [
+    pos[0] * (rect.width  / WORLD),
+    pos[1] * (rect.height / WORLD),
+  ]
+}
+
+function drawSwarm(canvas, graphData, label) {
+  const ctx = canvas.getContext('2d')
+  const W = canvas.width, H = canvas.height
+  ctx.clearRect(0, 0, W, H)
+
+  // Grid
+  ctx.strokeStyle = 'rgba(30,58,74,0.4)'
+  ctx.lineWidth   = 0.5
+  const W2 = canvas.width, H2 = canvas.height
+    for (let i = 0; i <= 6; i++) {
+    ctx.beginPath(); ctx.moveTo(i*W2/6, 0); ctx.lineTo(i*W2/6, H2); ctx.stroke()
+    ctx.beginPath(); ctx.moveTo(0, i*H2/6); ctx.lineTo(W2, i*H2/6); ctx.stroke()
+    }
+
+  if (!graphData) return
+  const nodes = graphData.nodes || []
+  const edges = graphData.edges || []
+
+  // Edges
+  edges.forEach(e => {
+    const src = nodes.find(n => n.id === e.source)
+    const dst = nodes.find(n => n.id === e.target)
+    if (!src || !dst) return
+    const [x1,y1] = toCanvas(src.position, canvas)
+    const [x2,y2] = toCanvas(dst.position, canvas)
+    const attn = src.attention?.[String(e.target)] || 0
+    ctx.strokeStyle = e.is_ms
+      ? `rgba(255,215,0,${0.2 + attn*0.5})`
+      : `rgba(0,255,157,${0.15 + attn*0.4})`
+    ctx.lineWidth   = 0.5 + attn * 2
+    ctx.setLineDash(e.is_ms ? [4,3] : [])
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke()
+    ctx.setLineDash([])
+  })
+
+  // Nodes
+  nodes.forEach(node => {
+    const [cx,cy] = toCanvas(node.position, canvas)
+    const r = node.role === 'mothership' ? 10 : 6
+
+    // Anomaly ring
+    if (node.anomaly > 0.5 && node.role !== 'mothership') {
+      ctx.strokeStyle = `rgba(255,59,59,${node.anomaly})`
+      ctx.lineWidth   = 2
+      ctx.beginPath(); ctx.arc(cx, cy, r+6, 0, Math.PI*2); ctx.stroke()
+    }
+
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2)
+    ctx.fillStyle   = node.role === 'mothership' ? 'rgba(255,215,0,0.9)'
+                    : node.role === 'rogue'       ? 'rgba(255,59,59,0.85)'
+                    :                              'rgba(0,255,157,0.75)'
+    ctx.strokeStyle = node.role === 'mothership' ? '#ffd700'
+                    : node.role === 'rogue'       ? '#ff3b3b'
+                    :                              '#00ff9d'
+    ctx.lineWidth = 1.5
+    ctx.fill(); ctx.stroke()
+
+    // Label
+    ctx.fillStyle  = node.role === 'mothership' ? '#ffd700' : '#c8dde8'
+    ctx.font       = 'bold 9px Courier New'
+    ctx.textAlign  = 'center'
+    ctx.fillText(node.role === 'mothership' ? 'MS' : `${node.id}`, cx, cy - r - 3)
+  })
+}
+
+function computeCohesion(nodes) {
+  const children = nodes.filter(n => n.role === 'child')
+  if (!children.length) return 0
+  const cx = children.reduce((s,n) => s + n.position[0], 0) / children.length
+  const cy = children.reduce((s,n) => s + n.position[1], 0) / children.length
+  return children.reduce((s,n) =>
+    s + Math.hypot(n.position[0]-cx, n.position[1]-cy), 0) / children.length
+}
+
+function hasRogueDetected(nodes) {
+  return nodes.some(n => n.role === 'rogue' && n.anomaly > 0.7)
+}
+
+async function fetchAndRender() {
+  try {
+    const r = await fetch('/dual_state')
+    const data = await r.json()
+    if (!data.trained || !data.untrained) return
+
+    steps++
+    const uGraph = data.untrained.graph
+    const tGraph = data.trained.graph
+    const uNodes = uGraph?.nodes || []
+    const tNodes = tGraph?.nodes || []
+
+    // Draw
+    drawSwarm(document.getElementById('canvas-untrained'), uGraph)
+    drawSwarm(document.getElementById('canvas-trained'),   tGraph)
+
+    // Metrics
+    const uCoh = computeCohesion(uNodes)
+    const tCoh = computeCohesion(tNodes)
+    const uDet = hasRogueDetected(uNodes)
+    const tDet = hasRogueDetected(tNodes)
+
+    if (uDet) uDetections++
+    if (tDet) tDetections++
+
+    const uRogues   = uNodes.filter(n => n.role === 'rogue')
+    const uChildren = uNodes.filter(n => n.role === 'child')
+    const uAnomaly  = uRogues.length
+        ? (uRogues.reduce((s,n)   => s + (n.anomaly||0), 0) / uRogues.length)
+        : null
+    const uChildAnomaly = uChildren.length
+        ? (uChildren.reduce((s,n) => s + (n.anomaly||0), 0) / uChildren.length)
+        : 0
+
+    const tRogues   = tNodes.filter(n => n.role === 'rogue')
+    const tChildren = tNodes.filter(n => n.role === 'child')
+    const tAnomaly  = tRogues.length
+        ? (tRogues.reduce((s,n)   => s + (n.anomaly||0), 0) / tRogues.length)
+        : null
+    const tChildAnomaly = tChildren.length
+        ? (tChildren.reduce((s,n) => s + (n.anomaly||0), 0) / tChildren.length)
+        : 0
+
+    const uMetrics = data.untrained.metrics || {}
+    const tMetrics = data.trained.metrics   || {}
+
+    uRewardAccum += uMetrics.swarm_health || 0
+    tRewardAccum += tMetrics.swarm_health || 0
+
+    // Update DOM
+    document.getElementById('step-num').textContent    = steps
+    document.getElementById('u-health').textContent    = (uMetrics.swarm_health||0).toFixed(1) + '%'
+    document.getElementById('t-health').textContent    = (tMetrics.swarm_health||0).toFixed(1) + '%'
+    document.getElementById('u-cohesion').textContent  = uCoh.toFixed(1) + 'px'
+    document.getElementById('t-cohesion').textContent  = tCoh.toFixed(1) + 'px'
+    document.getElementById('u-detection').textContent = uDet ? '⚠ YES' : 'NO'
+    document.getElementById('t-detection').textContent = tDet ? '⚠ YES' : 'NO'
+    document.getElementById('u-anomaly').textContent = uAnomaly !== null
+    ? `Rogue: ${(uAnomaly*100).toFixed(1)}% | Child: ${(uChildAnomaly*100).toFixed(1)}%`
+    : `No rogue | Child: ${(uChildAnomaly*100).toFixed(1)}%`
+
+    document.getElementById('t-anomaly').textContent = tAnomaly !== null
+    ? `Rogue: ${(tAnomaly*100).toFixed(1)}% | Child: ${(tChildAnomaly*100).toFixed(1)}%`
+    : `No rogue | Child: ${(tChildAnomaly*100).toFixed(1)}%`
+
+    const uDetRate = ((uDetections/steps)*100).toFixed(1)
+    const tDetRate = ((tDetections/steps)*100).toFixed(1)
+    document.getElementById('u-det-rate').textContent  = uDetRate + '%'
+    document.getElementById('t-det-rate').textContent  = tDetRate + '%'
+
+    const uAvgR = (uRewardAccum/steps).toFixed(2)
+    const tAvgR = (tRewardAccum/steps).toFixed(2)
+    document.getElementById('u-reward').textContent    = uAvgR
+    document.getElementById('t-reward').textContent    = tAvgR
+
+    const detImpv = ((tDetections - uDetections) / Math.max(steps, 1) * 100).toFixed(1)
+    const rewardImpv = uAvgR > 0
+      ? (((tAvgR - uAvgR) / Math.abs(uAvgR)) * 100).toFixed(1)
+      : '0'
+    const impv = `Det: +${detImpv}% | Rwd: ${rewardImpv > 0 ? '+' : ''}${rewardImpv}%`
+    document.getElementById('improvement').textContent = impv
+
+    const anyRogue = [...uNodes,...tNodes].some(n => n.role === 'rogue')
+    document.getElementById('rogue-status').textContent =
+      anyRogue
+        ? (tDet ? '✓ TRAINED FLAGGED' : '✗ MISSED')
+        : 'NO ROGUE PRESENT'
+    document.getElementById('rogue-status').style.color =
+      anyRogue ? (tDet ? 'var(--green)' : 'var(--danger)') : 'var(--muted)'
+
+  } catch(e) { console.log(e) }
+}
+
+setInterval(fetchAndRender, 100)
+fetchAndRender()
+</script>
+</body>
+</html>

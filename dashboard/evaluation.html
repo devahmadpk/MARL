@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Evaluation dashboard: compares baseline, untrained, and trained models by scenario. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MARL EVALUATION RESULTS</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <span class="logo">◈ ERI</span>
+    <span class="tagline">EVALUATION RESULTS INTERFACE // QMIX-MARL</span>
+  </div>
+  <div class="header-right">
+    <span class="badge">● RESULTS</span>
+    <span class="step-counter">50 EPISODES / SCENARIO</span>
+  </div>
+</header>
+
+<!-- Scenario Tabs -->
+<div style="display:flex;gap:8px;padding:8px 8px 0;flex-shrink:0">
+  <button id="tab-normal"  class="active" onclick="setScenario('normal')">NORMAL</button>
+  <button id="tab-rogue"   onclick="setScenario('rogue')">+ ROGUE</button>
+  <button id="tab-dropout" onclick="setScenario('dropout')">+ DROPOUT</button>
+  <span style="flex:1"></span>
+  <button onclick="runEval()" id="eval-btn">▶ RUN EVALUATION</button>
+</div>
+
+<main style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px;flex:1;overflow:hidden;min-height:0">
+
+  <!-- Cohesion Comparison -->
+  <section class="panel">
+    <div class="panel-title">SWARM COHESION (lower = better)</div>
+    <canvas id="cohesion-chart"></canvas>
+  </section>
+
+  <!-- Detection Comparison -->
+  <section class="panel">
+    <div class="panel-title">ROGUE DETECTION RATE</div>
+    <canvas id="detection-chart"></canvas>
+  </section>
+
+  <!-- Reward Comparison -->
+  <section class="panel">
+    <div class="panel-title">EPISODE REWARD</div>
+    <canvas id="reward-chart"></canvas>
+  </section>
+
+  <!-- Connectivity Comparison -->
+  <section class="panel">
+    <div class="panel-title">SWARM CONNECTIVITY</div>
+    <canvas id="connectivity-chart"></canvas>
+  </section>
+
+</main>
+
+<!-- Comparison Table -->
+<footer style="height:auto;padding:8px 16px">
+  <div class="panel-title">FULL COMPARISON TABLE
+    <span id="scenario-label" style="color:var(--amber)">NORMAL SCENARIO</span>
+  </div>
+  <table id="results-table" style="width:100%;border-collapse:collapse;font-size:11px">
+    <thead>
+      <tr>
+        <th style="text-align:left;color:var(--muted);padding:4px 8px;border-bottom:1px solid var(--border)">METRIC</th>
+        <th style="color:var(--muted);padding:4px 8px;border-bottom:1px solid var(--border)">BASELINE (NO GNN)</th>
+        <th style="color:var(--amber);padding:4px 8px;border-bottom:1px solid var(--border)">UNTRAINED GNN</th>
+        <th style="color:var(--green);padding:4px 8px;border-bottom:1px solid var(--border)">TRAINED GNN</th>
+        <th style="color:var(--blue);padding:4px 8px;border-bottom:1px solid var(--border)">IMPROVEMENT</th>
+      </tr>
+    </thead>
+    <tbody id="table-body"></tbody>
+  </table>
+  <div style="margin-top:8px;display:flex;gap:16px;align-items:center">
+    <a href="/"         style="color:var(--green);font-family:var(--font);font-size:11px;text-decoration:none">← TACTICAL MAP</a>
+    <a href="/training" style="color:var(--green);font-family:var(--font);font-size:11px;text-decoration:none">← TRAINING MONITOR</a>
+    <span id="eval-status" style="color:var(--muted);font-size:10px"></span>
+  </div>
+</footer>
+
+<style>
+#results-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+  font-family: var(--font);
+}
+#results-table td:first-child { text-align:left; color:var(--muted); }
+.improvement-pos { color: var(--green); }
+.improvement-neg { color: var(--danger); }
+.no-data {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+</style>
+
+<script>
+let evalData    = null
+let scenario    = 'normal'
+
+const LABELS    = ['Baseline', 'Untrained GNN', 'Trained GNN']
+const COLORS    = ['#4a6a7a', '#ffb400', '#00ff9d']
+
+const METRIC_META = {
+  cohesion:       { label: 'Cohesion Distance (px)', lower_better: true  },
+  detection:      { label: 'Rogue Detection Rate',   lower_better: false },
+  rewards:        { label: 'Episode Reward',         lower_better: false },
+  connectivity:   { label: 'Connectivity Ratio',     lower_better: false },
+  false_positives:{ label: 'False Positives',        lower_better: true  },
+}
+
+function makeBarChart(id) {
+  const ctx = document.getElementById(id).getContext('2d')
+  return new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: LABELS,
+      datasets: [{
+        data: [0, 0, 0],
+        backgroundColor: COLORS.map(c => c + 'cc'),
+        borderColor:     COLORS,
+        borderWidth:     1,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      animation: { duration: 400 },
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          ticks: { color: '#4a6a7a', font: { family: 'Courier New', size: 10 } },
+          grid:  { color: '#1e3a4a' },
+        },
+        y: {
+          ticks: { color: '#4a6a7a', font: { family: 'Courier New', size: 10 } },
+          grid:  { color: '#1e3a4a' },
+        }
+      }
+    }
+  })
+}
+
+const charts = {
+  cohesion:     makeBarChart('cohesion-chart'),
+  detection:    makeBarChart('detection-chart'),
+  reward:       makeBarChart('reward-chart'),
+  connectivity: makeBarChart('connectivity-chart'),
+}
+
+function updateCharts() {
+  if (!evalData || !evalData[scenario]) return
+  const s = evalData[scenario]
+
+  const update = (chart, metric) => {
+    chart.data.datasets[0].data = [
+      s.baseline[metric]  || 0,
+      s.untrained[metric] || 0,
+      s.trained[metric]   || 0,
+    ]
+    chart.update()
+  }
+
+  update(charts.cohesion,     'cohesion')
+  update(charts.detection,    'detection')
+  update(charts.reward,       'rewards')
+  update(charts.connectivity, 'connectivity')
+
+  updateTable()
+}
+
+function updateTable() {
+  if (!evalData || !evalData[scenario]) return
+  const s = evalData[scenario]
+  const tbody = document.getElementById('table-body')
+
+  const rows = Object.entries(METRIC_META).map(([key, meta]) => {
+    const base = s.baseline[key]  ?? '--'
+    const untr = s.untrained[key] ?? '--'
+    const trn  = s.trained[key]   ?? '--'
+
+    let impv = '--'
+    let impvClass = ''
+    if (typeof base === 'number' && typeof trn === 'number' && base !== 0) {
+      const pct = ((trn - base) / Math.abs(base)) * 100
+      impv = (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%'
+      // For lower_better metrics, negative change is good
+      const isGood = meta.lower_better ? pct < 0 : pct > 0
+      impvClass = isGood ? 'improvement-pos' : 'improvement-neg'
+    }
+
+    return `<tr>
+      <td>${meta.label}</td>
+      <td style="color:var(--text2)">${typeof base==='number' ? base.toFixed(3) : base}</td>
+      <td style="color:var(--amber)">${typeof untr==='number' ? untr.toFixed(3) : untr}</td>
+      <td style="color:var(--green)">${typeof trn==='number'  ? trn.toFixed(3)  : trn}</td>
+      <td class="${impvClass}">${impv}</td>
+    </tr>`
+  })
+
+  tbody.innerHTML = rows.join('')
+}
+
+function setScenario(s) {
+  scenario = s
+  document.querySelectorAll('[id^="tab-"]').forEach(b => b.classList.remove('active'))
+  document.getElementById('tab-' + s).classList.add('active')
+  document.getElementById('scenario-label').textContent =
+    s.toUpperCase() + ' SCENARIO'
+  updateCharts()
+}
+
+async function fetchResults() {
+  try {
+    const r = await fetch('/eval_results')
+    if (!r.ok) return
+    const raw = await r.json()
+    if (!raw || Object.keys(raw).length === 0) {
+      document.getElementById('eval-status').textContent =
+        'No results yet — run evaluation after training completes'
+      return
+    }
+
+    // Restructure payload once so charts and table can read a scenario-local shape.
+    // Raw: {baseline:{normal:...}, untrained:..., trained:...}
+    // Local: {normal:{baseline:..., untrained:..., trained:...}}
+    evalData = {}
+    for (const scenario of ['normal', 'rogue', 'dropout']) {
+      evalData[scenario] = {
+        baseline:  raw.baseline?.[scenario]  || {},
+        untrained: raw.untrained?.[scenario] || {},
+        trained:   raw.trained?.[scenario]   || {},
+      }
+    }
+
+    document.getElementById('eval-status').textContent =
+      'Results loaded — ' + new Date().toLocaleTimeString()
+    updateCharts()
+  } catch(e) {
+    document.getElementById('eval-status').textContent =
+      'Waiting for eval_results.json...'
+  }
+}
+
+async function runEval() {
+  const btn = document.getElementById('eval-btn')
+  btn.textContent = '⏳ RUNNING...'
+  btn.disabled    = true
+  document.getElementById('eval-status').textContent =
+    'Evaluation running — takes ~10 minutes...'
+  try {
+    await fetch('/run_eval', { method: 'POST' })
+    document.getElementById('eval-status').textContent =
+      'Evaluation started in background — refreshing in 60s'
+    setTimeout(() => {
+      fetchResults()
+      btn.textContent = '▶ RUN EVALUATION'
+      btn.disabled    = false
+    }, 60000)
+  } catch(e) {
+    btn.textContent = '▶ RUN EVALUATION'
+    btn.disabled    = false
+  }
+}
+
+fetchResults()
+setInterval(fetchResults, 10000)
+</script>
+</body>
+</html>
