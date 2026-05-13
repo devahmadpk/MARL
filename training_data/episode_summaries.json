@@ -1,0 +1,182 @@
+[
+  {
+    "episode": 0,
+    "scenario": "rogue",
+    "dropout": false,
+    "total_reward": 909.721087799873,
+    "final_cohesion": 5.130475232672991,
+    "detection_rate": 1.0,
+    "avg_health": 0.799767441860465
+  },
+  {
+    "episode": 1,
+    "scenario": "normal",
+    "dropout": false,
+    "total_reward": 282.3153380140204,
+    "final_cohesion": 6.285238430942887,
+    "detection_rate": 0.0,
+    "avg_health": 0.9377419354838713
+  },
+  {
+    "episode": 2,
+    "scenario": "normal",
+    "dropout": false,
+    "total_reward": 320.89182626080265,
+    "final_cohesion": 6.445326027305377,
+    "detection_rate": 0.0,
+    "avg_health": 0.9380645161290326
+  },
+  {
+    "episode": 3,
+    "scenario": "rogue",
+    "dropout": false,
+    "total_reward": 888.2741661654173,
+    "final_cohesion": 4.656512682242342,
+    "detection_rate": 1.0,
+    "avg_health": 0.8090697674418604
+  },
+  {
+    "episode": 4,
+    "scenario": "normal",
+    "dropout": false,
+    "total_reward": 352.51161104999204,
+    "final_cohesion": 6.000025225851,
+    "detection_rate": 0.0,
+    "avg_health": 0.9558064516129037
+  },
+  {
+    "episode": 5,
+    "scenario": "normal",
+    "dropout": true,
+    "total_reward": 312.01608067539286,
+    "final_cohesion": 24.251041610214898,
+    "detection_rate": 0.0,
+    "avg_health": 0.6264516129032259
+  },
+  {
+    "episode": 6,
+    "scenario": "rogue",
+    "dropout": false,
+    "total_reward": 887.9566599950751,
+    "final_cohesion": 6.188119532115195,
+    "detection_rate": 1.0,
+    "avg_health": 0.7079069767441858
+  },
+  {
+    "episode": 7,
+    "scenario": "normal",
+    "dropout": false,
+    "total_reward": 298.28464497149463,
+    "final_cohesion": 4.645388296870193,
+    "detection_rate": 0.0,
+    "avg_health": 0.9306451612903228
+  },
+  {
+    "episode": 8,
+    "scenario": "normal",
+    "dropout": false,
+    "total_reward": 306.28547109671587,
+    "final_cohesion": 7.128574501458156,
+    "detection_rate": 0.0,
+    "avg_health": 0.9403225806451616
+  },
+  {
+    "episode": 9,
+    "scenario": "rogue",
+    "dropout": false,
+    "total_reward": 927.7133535377453,
+    "final_cohesion": 4.613074188176253,
+    "detection_rate": 1.0,
+    "avg_health": 0.9541860465116279
+  },
+  {
+    "episode": 10,
+    "scenario": "normal",
+    "dropout": true,
+    "total_reward": 191.61024545363276,
+    "final_cohesion": 37.9604183468486,
+    "detection_rate": 0.0,
+    "avg_health": 0.6296774193548389
+  },
+  {
+    "episode": 11,
+    "scenario": "normal",
+    "dropout": false,
+    "total_reward": 295.8813411940127,
+    "final_cohesion": 6.185307561640462,
+    "detection_rate": 0.0,
+    "avg_health": 0.9403225806451616
+  },
+  {
+    "episode": 12,
+    "scenario": "rogue",
+    "dropout": false,
+    "total_reward": 898.7401544936907,
+    "final_cohesion": 5.305111376447753,
+    "detection_rate": 1.0,
+    "avg_health": 0.9313953488372093
+  },
+  {
+    "episode": 13,
+    "scenario": "normal",
+    "dropout": false,
+    "total_reward": 269.2005864272878,
+    "final_cohesion": 6.434826950954324,
+    "detection_rate": 0.0,
+    "avg_health": 0.929677419354839
+  },
+  {
+    "episode": 14,
+    "scenario": "normal",
+    "dropout": false,
+    "total_reward": 321.5490704702976,
+    "final_cohesion": 6.311514441635088,
+    "detection_rate": 0.0,
+    "avg_health": 0.9367741935483874
+  },
+  {
+    "episode": 15,
+    "scenario": "rogue",
+    "dropout": true,
+    "total_reward": 882.5790560989205,
+    "final_cohesion": 23.209648859658092,
+    "detection_rate": 1.0,
+    "avg_health": 0.6579069767441862
+  },
+  {
+    "episode": 16,
+    "scenario": "normal",
+    "dropout": false,
+    "total_reward": 310.5454558778949,
+    "final_cohesion": 5.797567591730076,
+    "detection_rate": 0.0,
+    "avg_health": 0.9425806451612906
+  },
+  {
+    "episode": 17,
+    "scenario": "normal",
+    "dropout": false,
+    "total_reward": 284.59890567608807,
+    "final_cohesion": 6.4448162016846995,
+    "detection_rate": 0.0,
+    "avg_health": 0.9351612903225809
+  },
+  {
+    "episode": 18,
+    "scenario": "rogue",
+    "dropout": false,
+    "total_reward": 951.5088075328451,
+    "final_cohesion": 6.848374327230462,
+    "detection_rate": 1.0,
+    "avg_health": 0.9312790697674419
+  },
+  {
+    "episode": 19,
+    "scenario": "normal",
+    "dropout": false,
+    "total_reward": 309.9050892670676,
+    "final_cohesion": 6.2576448111241865,
+    "detection_rate": 0.0,
+    "avg_health": 0.9616129032258068
+  }
+]
